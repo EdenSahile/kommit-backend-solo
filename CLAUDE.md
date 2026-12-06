@@ -27,7 +27,7 @@ kommit-backend/
 │   ├── config/           # variables d'environnement, nom et version du service
 │   ├── controllers/      # les handlers : lire la requête, appeler un service, répondre
 │   ├── generated/        # client Prisma, régénéré, non versionné
-│   ├── middlewares/      # pour l'instant le 404
+│   ├── middlewares/      # le 404 et le gestionnaire d'erreurs
 │   ├── repositories/     # l'accès aux données
 │   ├── routes/           # déclaration des routes, aucun corps de handler
 │   └── services/         # la logique métier, sans Express
