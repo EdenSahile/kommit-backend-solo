@@ -14,6 +14,7 @@ export type ServiceInfo = {
 
 const endpoints: Endpoint[] = [
   { method: 'GET', path: '/', description: "documentation d'entrée de l'API" },
+  { method: 'GET', path: '/health', description: 'état du process' },
 ]
 
 export const getServiceInfo = (): ServiceInfo => ({
