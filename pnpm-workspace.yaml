@@ -1,0 +1,6 @@
+# pnpm bloque les scripts d'installation par defaut depuis la v10.
+# Ces 3 paquets en ont besoin pour fonctionner (compilation native, generation de code).
+allowBuilds:
+  '@prisma/engines': true
+  esbuild: true
+  prisma: true

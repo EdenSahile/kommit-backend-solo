@@ -1,0 +1,14 @@
+# Dépendances installées par pnpm, reconstruites depuis pnpm-lock.yaml
+node_modules/
+
+# Sortie du build TypeScript
+dist/
+
+# Variables d'environnement : secrets, jamais sur GitHub
+.env
+
+# Notes de session : lues une fois puis périmées, rien à versionner
+handoffs/
+
+# macOS
+.DS_Store
