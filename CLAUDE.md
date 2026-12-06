@@ -10,6 +10,7 @@ La stack détaillée et les choix de versions sont dans `docs/TECH.md`. Les conv
 kommit-backend/
 ├── CLAUDE.md             # ce fichier
 ├── .gitignore
+├── .env.example          # les variables attendues, à copier en .env
 ├── .claude/
 │   ├── rules/            # les conventions du repo, lues à chaque session
 │   └── skills/           # les skills propres au backend (vide pour l'instant)
@@ -17,12 +18,17 @@ kommit-backend/
 │   └── settings.json
 ├── docs/
 │   └── TECH.md           # la stack technique et les versions
+├── prisma/
+│   └── schema.prisma     # datasource et generator, aucun modèle pour l'instant
+├── prisma7.config.ts     # chemin du schéma et URL de la base, lue dans .env
 ├── src/
 │   ├── index.ts          # démarrage du serveur : lit la config, écoute
 │   ├── app.ts            # assemblage de l'app Express
-│   ├── config/           # nom et version du service, port d'écoute
+│   ├── config/           # variables d'environnement, nom et version du service
 │   ├── controllers/      # les handlers : lire la requête, appeler un service, répondre
+│   ├── generated/        # client Prisma, régénéré, non versionné
 │   ├── middlewares/      # pour l'instant le 404
+│   ├── repositories/     # l'accès aux données
 │   ├── routes/           # déclaration des routes, aucun corps de handler
 │   └── services/         # la logique métier, sans Express
 ├── package.json
@@ -36,3 +42,13 @@ kommit-backend/
 ## Le gestionnaire de paquets est pnpm
 
 `pnpm install`, `pnpm add`, `pnpm dlx`. Jamais `npm` ni `yarn`, et le seul lockfile est `pnpm-lock.yaml`. Le détail est dans `.claude/rules/pnpm.md`.
+
+## Le client Prisma se régénère, il ne se clone pas
+
+`src/generated/` est ignoré par git. Après un `pnpm install` sur une machine neuve, et après toute modification de `prisma/schema.prisma`, il faut donc lancer :
+
+```
+pnpm prisma generate
+```
+
+Sans ça, les imports depuis `@/generated/prisma/client.js` ne résolvent pas et rien ne compile. Depuis Prisma 7.10, `migrate dev` ne génère plus le client tout seul : la commande est devenue explicite.
