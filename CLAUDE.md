@@ -24,7 +24,7 @@ kommit-backend/
 ├── src/
 │   ├── index.ts          # démarrage du serveur : lit la config, écoute
 │   ├── app.ts            # assemblage de l'app Express
-│   ├── config/           # variables d'environnement, nom et version du service
+│   ├── config/           # variables d'environnement, identité du service, origines CORS
 │   ├── controllers/      # les handlers : lire la requête, appeler un service, répondre
 │   ├── generated/        # client Prisma, régénéré, non versionné
 │   ├── middlewares/      # le 404 et le gestionnaire d'erreurs
