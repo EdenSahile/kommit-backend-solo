@@ -17,6 +17,14 @@ kommit-backend/
 │   └── settings.json
 ├── docs/
 │   └── TECH.md           # la stack technique et les versions
+├── src/
+│   ├── index.ts          # démarrage du serveur : lit la config, écoute
+│   ├── app.ts            # assemblage de l'app Express
+│   ├── config/           # nom et version du service, port d'écoute
+│   ├── controllers/      # les handlers : lire la requête, appeler un service, répondre
+│   ├── middlewares/      # pour l'instant le 404
+│   ├── routes/           # déclaration des routes, aucun corps de handler
+│   └── services/         # la logique métier, sans Express
 ├── package.json
 ├── pnpm-lock.yaml
 ├── pnpm-workspace.yaml   # autorise les scripts de build de Prisma et esbuild

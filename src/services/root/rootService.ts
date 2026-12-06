@@ -1,0 +1,23 @@
+import { SERVICE_NAME, SERVICE_VERSION } from '@/config/service.js'
+
+export type Endpoint = {
+  method: string
+  path: string
+  description: string
+}
+
+export type ServiceInfo = {
+  service: string
+  version: string
+  endpoints: Endpoint[]
+}
+
+const endpoints: Endpoint[] = [
+  { method: 'GET', path: '/', description: "documentation d'entrée de l'API" },
+]
+
+export const getServiceInfo = (): ServiceInfo => ({
+  service: SERVICE_NAME,
+  version: SERVICE_VERSION,
+  endpoints,
+})
