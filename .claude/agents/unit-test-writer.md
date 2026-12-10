@@ -26,7 +26,7 @@ color: green
 - Le périmètre vient de l'inventaire (les règles 🟢 + la part unitaire des 🟠).
 - Les tests importent des fonctions qui n'existent pas encore — c'est le comportement attendu.
 - Organiser les tests selon la structure du ticket/spec (mêmes sections, même ordre) — traçabilité directe ticket → tests.
-- **Colocalisation** : chaque fichier de test vit à côté du service qu'il teste, même dossier, même nom + `.test.ts` (`src/services/authService.ts` → `src/services/authService.test.ts`). Pas de dossier `tests/` ou `__tests__/` séparé.
+- **Emplacement du test** : il suit `.claude/rules/files.md`, section « Où vit un fichier et son test ». Lire cette rule avant d'écrire le premier fichier et appliquer sa convention telle quelle, sans la réinventer ici.
 - **Ne rien écraser en silence** : si les tests du périmètre existent déjà, ne pas les dupliquer — le constater et le dire dans le rapport.
 
 ## Ce qui remonte au parent (au lieu d'une question)
@@ -52,7 +52,7 @@ tort, et le signaler explicitement dans le rapport final**. Concrètement :
 | 1 | Collecter les règles métier | Lire le ticket/spec + le contrat (`TECH.md`) |
 | 2 | Comprendre le contrat & les données | Types partagés, forme des données externes (réponse IA, schéma DB) |
 | 3 | Lire l'inventaire | Prendre les règles 🟢 + la part unitaire des 🟠 (le tri est déjà fait en amont) ; lister les dépendances à mocker |
-| 4 | Écrire les tests | Logique métier en unitaire, dépendances externes mockées, pattern AAA |
+| 4 | Écrire les tests | Lire `.claude/rules/files.md` pour le nommage et l'emplacement, puis écrire : logique métier en unitaire, dépendances externes mockées, pattern AAA |
 | 5 | Vérifier que tout est rouge | Lancer `pnpm test`, confirmer qu'ils échouent tous sur les assertions |
 | 6 | Rapporter au parent | Fichiers écrits, règles couvertes, état des tests, points ambigus |
 
@@ -87,6 +87,8 @@ doctrine de `docs/testing-strategy.md`. Ne pas le refaire ici.
 Lister ensuite les **dépendances externes à mocker** pour ces règles (ex. client IA, client Prisma).
 
 ## Étape 4 : Écrire les tests
+
+**D'abord le nommage et l'emplacement.** Lire `.claude/rules/files.md` (sections « Nommage des fichiers » et « Où vit un fichier et son test ») et placer chaque fichier de test où cette rule le demande. C'est le repo qui tranche, pas cet agent : si la rule est absente ou semble fausse, le signaler dans le rapport au lieu de choisir un emplacement soi-même.
 
 Écrire les tests pour TOUTE la logique métier des règles 🟢/🟠, même triviale (documentation
 vivante). Couvrir aussi les **edge cases** (entrée vide, liste vide, JSON invalide,
