@@ -99,7 +99,7 @@ curl -i -b "$JAR" "$AUTH/get-session" -H "Origin: $ORIGIN"
 - Aucun en-tête d'erreur Better Auth du type « origine non autorisée » : si c'est le cas,
   l'origine du front manque dans `trustedOrigins`.
 
-- [ ] RM8 vérifié
+- [x] RM8 vérifié — exécuté par Claude le 11/12/2026
 
 ---
 
@@ -140,7 +140,7 @@ curl -i -b "$JAR" "$AUTH/get-session" -H "Origin: $ORIGIN"
 - Étape 2 : **200**, corps portant `user.email` = `"marc@x.com"`. Un corps `null` fait échouer
   la règle.
 
-- [ ] RM12 vérifié
+- [x] RM12 vérifié — exécuté par Claude le 11/12/2026
 
 ---
 
@@ -178,7 +178,7 @@ curl -i -b "$JAR" "$AUTH/get-session" -H "Origin: $ORIGIN"
 - Étape 2 : **200** avec un corps de session vide (`null`, forme `Session` du contrat).
   Si `user` revient encore, la session n'a pas été fermée.
 
-- [ ] RM5 vérifié
+- [x] RM5 vérifié — exécuté par Claude le 11/12/2026
 
 ---
 
@@ -237,7 +237,7 @@ curl -i -c "$JAR" -X POST "$AUTH/sign-up/email" \
   la forme réelle de l'erreur : c'est précisément le bug que ce smoke cherche.
 - Aucun `Set-Cookie` de session : un doublon refusé ne connecte personne.
 
-- [ ] RM9 vérifié
+- [x] RM9 vérifié — exécuté par Claude le 11/12/2026
 
 ---
 
@@ -284,7 +284,7 @@ curl -i -X POST "$AUTH/sign-in/email" \
 - Étape 2 : **2xx** avec une session. C'est le signe que la normalisation s'applique aussi
   au signin et que la variante pointe sur le compte de RM8, et non sur un second compte.
 
-- [ ] RM21 vérifié
+- [x] RM21 vérifié — exécuté par Claude le 11/12/2026
 
 ---
 
@@ -341,7 +341,7 @@ curl -i -X POST "$AUTH/sign-in/email" \
 - Un `code` = `"INTERNAL_ERROR"` ou `"VALIDATION_ERROR"` signale un mapping de CT5 bâti sur
   une forme d'erreur Better Auth qui ne correspond pas à la réalité.
 
-- [ ] RM13 vérifié
+- [x] RM13 vérifié — exécuté par Claude le 11/12/2026
 
 ---
 
@@ -390,4 +390,18 @@ curl -i -b "$JAR" "$PROTECTED_URL" -H "Origin: $ORIGIN"
 - Étape 2 : **200**. Elle confirme que le 401 de l'étape 1 vient bien de l'absence de session,
   et non d'un middleware qui refuse tout le monde.
 
-- [ ] RM2 vérifié
+- [x] RM2 vérifié — exécuté par Claude le 11/12/2026
+
+---
+
+## Exécution du 11/12/2026
+
+Les 7 scénarios ont été joués contre la base Neon de développement, serveur lancé en local.
+Le compte `marc@x.com` créé par RM8 a ensuite été supprimé de la table `user`, et ses
+sessions et comptes liés avec lui par cascade : les scénarios sont rejouables tels quels.
+Le refaire après une nouvelle exécution, sinon RM8 répondra `EMAIL_ALREADY_EXISTS`.
+
+**RM21 étape 2 a échoué au premier passage**, et c'est le seul défaut que les 41 tests
+unitaires au vert n'avaient pas vu : `validateBody` n'était monté que sur le signup, donc
+` MARC@x.com ` partait brut au signin et ne retrouvait aucun compte. Corrigé par un
+`signinSchema` qui normalise sans valider le format, puis rejoué au vert.

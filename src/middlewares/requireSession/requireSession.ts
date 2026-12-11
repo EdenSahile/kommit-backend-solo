@@ -1,11 +1,28 @@
+import { fromNodeHeaders } from 'better-auth/node'
 import type { NextFunction, Request, Response } from 'express'
 
-// STUB test-first : laisse tout passer, ne protege rien. Le refus en 401 sans session
-// (RM2) arrive avec l'implementation.
+import { auth } from '@/config/auth.js'
+import type { ApiError } from '@/types/apiContract.js'
+
+const UNAUTHORIZED: ApiError = {
+  code: 'UNAUTHORIZED',
+  message: 'Authentification requise',
+}
+
 export const requireSession = async (
-  _req: Request,
-  _res: Response,
+  req: Request,
+  res: Response,
   next: NextFunction,
 ): Promise<void> => {
+  const session = await auth.api.getSession({
+    headers: fromNodeHeaders(req.headers),
+  })
+
+  if (!session) {
+    res.status(401).json(UNAUTHORIZED)
+    return
+  }
+
+  res.locals.session = session
   next()
 }
