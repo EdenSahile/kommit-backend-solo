@@ -22,6 +22,16 @@ L'agent s'arrête à l'inventaire. Il **n'écrit aucun test** et **n'implémente
 
 Le dossier `testing/` est créé s'il n'existe pas.
 
+ **Le fichier commence par son en-tête** : le titre (`# Inventaire des tests - <TICKET_ID> <titre du ticket>`), puis le **lien du ticket** sur sa propre ligne :
+
+  ```
+  **Ticket** : <lien Notion du ticket>
+  ```
+
+  Ce lien est la raison pour laquelle les agents suivants (`unit-test-writer`, `smoke-test-writer`) retrouvent le ticket sans qu'on le leur redonne : ils 
+  lisent l'inventaire de toute façon, et ils ont `notion-fetch`. Sans lui, le lien doit transiter par le prompt à chaque session.
+
+
 **Une section par paquet de règles** — pas un seul gros tableau : un titre `###` par paquet, suivi de son propre tableau, **une ligne par règle**, dans l'ordre du ticket :
 
 ```
@@ -76,8 +86,8 @@ semble manquante ou fausse, le **signaler dans la confirmation** au lieu de devi
    **🟠** quand le test unitaire mocke une forme (ex. une erreur de la dépendance) qu'aucun
    smoke existant ne confirme → unitaire + smoke manuel. Un paquet peut mélanger les trois :
    classer règle par règle, pas « pour le paquet ».
-4. **Écrire le fichier** `testing/inventaire-<TICKET_ID>.md` (une section par paquet de règles
-   + récap), dans l'ordre du ticket.
+4. **Écrire le fichier** `testing/inventaire-<TICKET_ID>.md` (en-tête avec le lien du ticket,
+     une section par paquet de règles, + récap), dans l'ordre du ticket
 5. **Confirmer au parent** en une ligne, avec le chemin du fichier, **puis rendre le tableau de comptage** (🟢 / 🟠 / 🔴 + total) dans le contexte de la conversation.
 
 ## Règles
