@@ -115,32 +115,38 @@ describe('RM20 — prenom d\'espaces seulement, refuse', () => {
   })
 })
 
-describe('RM21 — normalisation de l\'email et du prenom (CT7, CT8)', () => {
-  it('met l\'email en minuscules et retire les espaces autour', () => {
-    const signupWithNoisyEmail = { ...validSignup, email: ' MARC@x.com ' }
+// Decision du 12/12/2026 : le schema ne normalise plus l'email. La casse est traitee par
+// Better Auth lui-meme (il met l'email en minuscules avant de chercher le doublon et avant
+// de chercher le compte au signin), et les espaces sont refuses comme une faute de saisie
+// au lieu d'etre retires en silence. RM21 n'est donc plus couverte ici pour sa partie
+// casse : elle l'est par le smoke, puisque c'est le comportement de la dependance.
+describe('RM21 — email avec des espaces, refuse comme une faute de saisie', () => {
+  it.each(['  MARC@x.com  ', ' marc@x.com', 'marc@x.com '])(
+    'refuse l\'email "%s" au signup',
+    (spacedEmail) => {
+      const signupWithSpacedEmail = { ...validSignup, email: spacedEmail }
 
-    const normalizedSignup = signupSchema.safeParse(signupWithNoisyEmail)
+      const refusedSignup = signupSchema.safeParse(signupWithSpacedEmail)
 
-    expect(normalizedSignup.data?.email).toBe('marc@x.com')
+      expect(refusedSignup.success).toBe(false)
+    },
+  )
+
+  it('laisse passer la casse telle quelle, c\'est Better Auth qui la traite', () => {
+    const signupWithUppercaseEmail = { ...validSignup, email: 'MARC@x.com' }
+
+    const acceptedSignup = signupSchema.safeParse(signupWithUppercaseEmail)
+
+    expect(acceptedSignup.data?.email).toBe('MARC@x.com')
   })
 
-  it('retire les espaces autour du prenom', () => {
+  // Le trim du prenom ne sert qu'a refuser un prenom d'espaces (RM20) : la valeur rendue
+  // n'est plus transmise a Better Auth, donc le prenom part en base tel qu'il a ete tape.
+  it('retire les espaces autour du prenom pour decider du refus', () => {
     const signupWithNoisyName = { ...validSignup, name: '  Marc  ' }
 
-    const normalizedSignup = signupSchema.safeParse(signupWithNoisyName)
+    const acceptedSignup = signupSchema.safeParse(signupWithNoisyName)
 
-    expect(normalizedSignup.data?.name).toBe('Marc')
-  })
-
-  it('rend les 3 champs normalises pour un signup valide', () => {
-    const signupWithNoisyFields = { name: ' Marc ', email: ' MARC@X.COM ', password: 'motdepasse' }
-
-    const normalizedSignup = signupSchema.safeParse(signupWithNoisyFields)
-
-    expect(normalizedSignup.data).toEqual({
-      name: 'Marc',
-      email: 'marc@x.com',
-      password: 'motdepasse',
-    })
+    expect(acceptedSignup.data?.name).toBe('Marc')
   })
 })

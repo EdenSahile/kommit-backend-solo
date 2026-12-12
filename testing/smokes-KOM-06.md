@@ -244,13 +244,14 @@ curl -i -c "$JAR" -X POST "$AUTH/sign-up/email" \
 ### Scénario RM21 — unicité insensible à la casse et aux espaces
 
 > ✅ **Ce qu'on vérifie :**
-> - ` MARC@x.com ` est refusé alors que `marc@x.com` existe : la normalisation (retrait des
->   espaces, minuscules) a bien lieu **avant** le contrôle d'unicité, et aucun second
->   compte n'est créé.
-> - Pourquoi à la main : la normalisation est notre schéma Zod (CT7, CT8) et se teste
->   unitairement sur la valeur de sortie, mais c'est la contrainte `UNIQUE` du schéma
->   Prisma qui arbitre réellement le doublon (CT8). Ce comportement-là ne peut pas être
->   mocké sans disparaître.
+> - `MARC@x.com` est refusé alors que `marc@x.com` existe : la casse ne permet pas de créer
+>   un second compte, et aucun second compte n'est créé.
+> - ` MARC@x.com `, avec des espaces, est refusé **en faute de saisie** (`VALIDATION_ERROR`),
+>   pas en doublon. C'est la décision du 12/12/2026 : le schéma ne retire plus les espaces.
+> - Pourquoi à la main : l'insensibilité à la casse n'est pas notre code, c'est Better Auth
+>   qui met l'email en minuscules avant de chercher le doublon, et la contrainte `UNIQUE`
+>   du schéma Prisma qui arbitre (CT8). Ce comportement-là ne peut pas être mocké sans
+>   disparaître.
 
 **Préconditions**
 
@@ -259,32 +260,43 @@ curl -i -c "$JAR" -X POST "$AUTH/sign-up/email" \
 
 **Étapes**
 
-1. Signup avec la variante en majuscules et entourée d'espaces :
+1. Signup avec la variante en majuscules :
 
 ```bash
 curl -i -c "$JAR" -X POST "$AUTH/sign-up/email" \
   -H "Content-Type: application/json" \
   -H "Origin: $ORIGIN" \
-  -d '{"name":"Marc","email":"  MARC@x.com  ","password":"motdepasse8"}'
+  -d '{"name":"Marc","email":"MARC@x.com","password":"motdepasse8"}'
 ```
 
-2. Vérifier qu'aucun compte n'a été créé sous cette variante, en tentant de s'y connecter :
+2. Vérifier que la variante en majuscules pointe sur le compte de RM8, en s'y connectant :
 
 ```bash
 curl -i -X POST "$AUTH/sign-in/email" \
   -H "Content-Type: application/json" \
   -H "Origin: $ORIGIN" \
-  -d '{"email":"  MARC@x.com  ","password":"motdepasse8"}'
+  -d '{"email":"MARC@x.com","password":"motdepasse8"}'
+```
+
+3. Même signup, cette fois entouré d'espaces :
+
+```bash
+curl -i -X POST "$AUTH/sign-up/email" \
+  -H "Content-Type: application/json" \
+  -H "Origin: $ORIGIN" \
+  -d '{"name":"Marc","email":"  MARC@x.com  ","password":"motdepasse8"}'
 ```
 
 **Résultat attendu**
 
 - Étape 1 : **4xx**, `code` = `"EMAIL_ALREADY_EXISTS"`, aucun `Set-Cookie` de session.
   Un **2xx** ici veut dire qu'un second compte vient d'être créé : RM21 échoue.
-- Étape 2 : **2xx** avec une session. C'est le signe que la normalisation s'applique aussi
-  au signin et que la variante pointe sur le compte de RM8, et non sur un second compte.
+- Étape 2 : **2xx** avec une session, sur le compte de RM8 (`user.email` = `"marc@x.com"`).
+- Étape 3 : **400**, `code` = `"VALIDATION_ERROR"`. Les espaces ne sont plus retirés, donc
+  l'email ne passe pas le format : c'est une faute de saisie, pas un doublon. Un
+  `EMAIL_ALREADY_EXISTS` ici voudrait dire qu'un trim subsiste quelque part.
 
-- [x] RM21 vérifié — exécuté par Claude le 11/12/2026
+- [x] RM21 vérifié — scénario réécrit et réexécuté par Claude le 12/12/2026 (décision sur le trim)
 
 ---
 

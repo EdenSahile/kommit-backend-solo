@@ -26,7 +26,7 @@ Les références `CT1` à `CT9` renvoient aux points de la section « Contrainte
 | Règle | Ce qu'on vérifie | Testable unitaire ? | Pourquoi | Comment |
 |---|---|---|---|---|
 | RM9 | Email déjà utilisé : réponse `EMAIL_ALREADY_EXISTS`, aucun compte créé, jamais de 500 | 🟠 | Le ré-emballage en `ApiError` est notre code (CT5) et se teste unitairement. Mais le test mocke la **forme** de l'erreur levée par Prisma ou Better Auth sur violation de `UNIQUE` : si la forme réelle diffère du mock, le test reste vert alors que la réponse part en `INTERNAL_ERROR`. Aucun smoke des paquets 1 et 2 ne confirme cette forme. | Unitaire (mapping) + smoke manuel |
-| RM21 | Unicité insensible à la casse et aux espaces : ` MARC@x.com ` refusé si `marc@x.com` existe | 🟠 | La normalisation (retrait des espaces + minuscules) est notre schéma Zod (CT7, CT8) et se teste unitairement sur la valeur de sortie. Mais c'est la contrainte `UNIQUE` du schéma Prisma qui arbitre réellement le doublon (CT8), et ce comportement-là ne peut pas être mocké sans disparaître. | Unitaire (normalisation) + smoke manuel |
+| RM21 | Unicité insensible à la casse : `MARC@x.com` refusé si `marc@x.com` existe. Avec des espaces, refusé en faute de saisie (décision du 12/12/2026) | 🟠 | L'insensibilité à la casse n'est pas notre code : Better Auth met lui-même l'email en minuscules avant de chercher le doublon et avant de chercher le compte au signin (vérifié dans son `dist`). Reste à nous le refus de l'email espacé par le schéma Zod, testable unitairement. La contrainte `UNIQUE` du schéma Prisma, qui arbitre le doublon (CT8), ne peut pas être mockée sans disparaître. | Unitaire (refus de l'email espacé) + smoke manuel |
 
 ### 4. Gestion des erreurs et pannes
 
@@ -48,7 +48,7 @@ Les références `CT1` à `CT9` renvoient aux points de la section « Contrainte
 
 **Couverture partielle, unitaire + smoke manuel :**
 - RM9 : unitaire sur le mapping `UNIQUE` vers `EMAIL_ALREADY_EXISTS` + smoke « signup avec un email déjà pris, vérifier `EMAIL_ALREADY_EXISTS` et pas un 500 »
-- RM21 : unitaire sur la normalisation (espaces + minuscules) + smoke « créer `marc@x.com`, puis tenter ` MARC@x.com `, vérifier le refus et l'absence de second compte »
+- RM21 : unitaire sur le refus de l'email espacé + smoke « créer `marc@x.com`, puis tenter `MARC@x.com`, vérifier le refus en doublon et l'absence de second compte »
 - RM13 : unitaire sur le mapping vers `INVALID_CREDENTIALS` + smoke « signin avec mot de passe faux, puis avec email inconnu, vérifier `INVALID_CREDENTIALS` dans les 2 cas »
 - RM2 : unitaire sur le middleware (session `null` vers 401) + smoke « appeler une route protégée sans cookie, vérifier le 401 »
 

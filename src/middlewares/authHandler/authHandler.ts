@@ -1,7 +1,7 @@
-import type { Request, Response } from 'express'
+import type { NextFunction, Request, Response } from 'express'
 
 import { auth } from '@/config/auth.js'
-import { toApiError } from '@/services/auth/authErrors/authErrors.js'
+import { statusFor, toApiError } from '@/services/auth/authErrors/authErrors.js'
 
 // Express exporte aussi des types Request et Response : on nomme explicitement ceux du
 // web, que Better Auth consomme et renvoie.
@@ -17,7 +17,7 @@ type WebResponse = globalThis.Response
 // l'a deja consomme, puisque validateBody a besoin d'un corps parse. La conversion vers
 // une Request web est donc a notre charge.
 
-const toWebRequest = (req: Request, res: Response): WebRequest => {
+const toWebRequest = (req: Request): WebRequest => {
   const url = `${req.protocol}://${req.get('host') ?? 'localhost'}${req.originalUrl}`
 
   const headers = new Headers()
@@ -33,10 +33,9 @@ const toWebRequest = (req: Request, res: Response): WebRequest => {
   const init: RequestInit = { method: req.method, headers }
 
   if (req.method !== 'GET' && req.method !== 'HEAD') {
-    // res.locals.body est le corps NORMALISE par validateBody (email en minuscules,
-    // espaces retires). Le passer ici est ce qui fait arriver RM21 jusqu'a la contrainte
-    // UNIQUE : avec req.body, Better Auth recevrait l'email brut.
-    const body = res.locals.body ?? req.body
+    // express.json() a deja consomme le flux de la requete : toNodeHandler, qui le relit,
+    // ne peut donc pas servir, et le corps se reconstruit a partir de req.body.
+    const body: unknown = req.body
     if (body !== undefined) {
       headers.set('content-type', 'application/json')
       init.body = JSON.stringify(body)
@@ -46,33 +45,53 @@ const toWebRequest = (req: Request, res: Response): WebRequest => {
   return new Request(url, init)
 }
 
-const forwardCookies = (response: WebResponse, res: Response): void => {
+// content-length est recalcule par Express, et il ne collerait plus au corps des reponses
+// qu'on re-emballe. set-cookie est traite a part : forEach concatene ses valeurs multiples
+// en une seule chaine, ce qui casserait des cookies distincts.
+const SKIPPED_HEADERS = new Set(['content-length', 'set-cookie'])
+
+const forwardHeaders = (response: WebResponse, res: Response): void => {
   for (const cookie of response.headers.getSetCookie()) {
     res.appendHeader('set-cookie', cookie)
   }
+
+  response.headers.forEach((value, key) => {
+    if (SKIPPED_HEADERS.has(key)) return
+    res.setHeader(key, value)
+  })
 }
 
-export const authHandler = async (req: Request, res: Response): Promise<void> => {
+export const authHandler = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
   let response: WebResponse
 
   try {
-    response = await auth.handler(toWebRequest(req, res))
+    response = await auth.handler(toWebRequest(req))
   } catch (error) {
-    res.status(500).json(toApiError(error))
+    // Une panne reelle (base injoignable, bug de la dependance) part au middleware
+    // d'erreur, qui la journalise. Repondre ici la perdrait sans laisser de trace.
+    next(error)
     return
   }
 
-  forwardCookies(response, res)
+  forwardHeaders(response, res)
 
   const text = await response.text()
 
-  if (response.ok) {
+  // Les 3xx passent telles quelles, avec les 2xx : une redirection porte son Location et
+  // un corps vide, que le re-emballage ci-dessous transformerait en INTERNAL_ERROR.
+  if (response.status < 400) {
     res.status(response.status)
-    if (text) {
-      res.type(response.headers.get('content-type') ?? 'application/json').send(text)
+
+    if (!text) {
+      res.end()
       return
     }
-    res.end()
+
+    res.type(response.headers.get('content-type') ?? 'application/json').send(text)
     return
   }
 
@@ -86,5 +105,7 @@ export const authHandler = async (req: Request, res: Response): Promise<void> =>
     parsed = undefined
   }
 
-  res.status(response.status).json(toApiError({ body: parsed }))
+  const apiError = toApiError({ body: parsed })
+
+  res.status(statusFor(apiError, response.status)).json(apiError)
 }

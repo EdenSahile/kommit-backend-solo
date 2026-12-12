@@ -23,6 +23,9 @@ const bodyCodeOf = (error: unknown): string | null => {
   return typeof code === 'string' ? code : null
 }
 
+// Aucune requete HTTP n'arrive ici : sur les routes de Better Auth, c'est lui qui attrape
+// l'erreur Prisma (voir EMAIL_TAKEN_CODES). La branche sert aux ecritures futures qui
+// parleront a Prisma sans passer par lui.
 // Le nom de la classe est verifie en plus du code : une panne reseau porte elle aussi un
 // champ code (ETIMEDOUT, ECONNREFUSED), et le tester seul la ferait passer pour un doublon.
 const isUniqueViolation = (error: unknown): boolean => {
@@ -31,10 +34,20 @@ const isUniqueViolation = (error: unknown): boolean => {
   return name === 'PrismaClientKnownRequestError' && code === 'P2002'
 }
 
+// 2 codes donnent le meme doublon. USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL vient du
+// pre-controle de Better Auth, qui cherche l'email avant d'ecrire. FAILED_TO_CREATE_USER
+// vient du cas concurrent : 2 signups du meme email passent tous les 2 ce pre-controle,
+// la contrainte UNIQUE tranche, et Better Auth attrape lui-meme l'erreur Prisma pour la
+// relancer sous ce code (verifie dans better-auth 1.7.30, dist/api/routes/sign-up.mjs).
+const EMAIL_TAKEN_CODES = new Set([
+  'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL',
+  'FAILED_TO_CREATE_USER',
+])
+
 export const toApiError = (error: unknown): ApiError => {
   const code = bodyCodeOf(error)
 
-  if (code === 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL') {
+  if (code !== null && EMAIL_TAKEN_CODES.has(code)) {
     return { code: 'EMAIL_ALREADY_EXISTS', message: MESSAGES.EMAIL_ALREADY_EXISTS }
   }
 
@@ -50,3 +63,15 @@ export const toApiError = (error: unknown): ApiError => {
   // relaye, il peut porter du detail technique ou de l'anglais.
   return { code: 'INTERNAL_ERROR', message: MESSAGES.INTERNAL_ERROR }
 }
+
+// RM13 impose une reponse identique quelle que soit la raison de l'echec. Better Auth
+// repond 400 sur un email mal forme (INVALID_EMAIL) et 401 sur un mot de passe faux :
+// relayer son statut laisserait le statut distinguer les 2 cas que le code et le message
+// confondent. Le statut de ce code-la est donc le notre, pas le sien.
+const FORCED_STATUS: Partial<Record<ApiError['code'], number>> = {
+  INVALID_CREDENTIALS: 401,
+}
+
+/** Le statut a repondre pour cette erreur, ou `fallback` quand le contrat n'en impose pas. */
+export const statusFor = (apiError: ApiError, fallback: number): number =>
+  FORCED_STATUS[apiError.code] ?? fallback

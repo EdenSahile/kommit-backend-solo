@@ -1,7 +1,7 @@
 import { Router } from 'express'
 
-import { authHandler } from '@/middlewares/authHandler.js'
-import { validateBody } from '@/middlewares/validateBody.js'
+import { authHandler } from '@/middlewares/authHandler/authHandler.js'
+import { validateBody } from '@/middlewares/validateBody/validateBody.js'
 import {
   signinSchema,
   signupSchema,

@@ -1,7 +1,7 @@
 import { APIError, BASE_ERROR_CODES } from 'better-auth'
 import { describe, expect, it } from 'vitest'
 
-import { toApiError } from '@/services/auth/authErrors/authErrors.js'
+import { statusFor, toApiError } from '@/services/auth/authErrors/authErrors.js'
 
 // Les 2 erreurs ci-dessous sont construites EXACTEMENT comme Better Auth 1.7.30 les leve,
 // releve dans son dist : sign-up/email fait
@@ -14,6 +14,15 @@ import { toApiError } from '@/services/auth/authErrors/authErrors.js'
 const emailAlreadyTakenError = APIError.from(
   'UNPROCESSABLE_ENTITY',
   BASE_ERROR_CODES.USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL,
+)
+// Le cas CONCURRENT : 2 signups du meme email passent tous les 2 le pre-controle, la
+// contrainte UNIQUE tranche, et Better Auth attrape lui-meme l'erreur Prisma pour la
+// relancer sous ce code (dist/api/routes/sign-up.mjs, `catch (e)` puis
+// `throw APIError.from('UNPROCESSABLE_ENTITY', BASE_ERROR_CODES.FAILED_TO_CREATE_USER)`).
+// C'est donc cette forme-la qui arrive par le flux HTTP, et jamais l'erreur Prisma brute.
+const concurrentSignupError = APIError.from(
+  'UNPROCESSABLE_ENTITY',
+  BASE_ERROR_CODES.FAILED_TO_CREATE_USER,
 )
 const wrongCredentialsError = APIError.from(
   'UNAUTHORIZED',
@@ -46,6 +55,15 @@ describe('RM9 — email deja utilise, EMAIL_ALREADY_EXISTS', () => {
     expect(apiError.message).toBe('Un compte avec cet email existe déjà')
   })
 
+  it('convertit le doublon concurrent, qui arrive en FAILED_TO_CREATE_USER', () => {
+    const apiError = toApiError(concurrentSignupError)
+
+    expect(apiError.code).toBe('EMAIL_ALREADY_EXISTS')
+  })
+
+  // Cette branche ne couvre AUCUNE requete HTTP : sur les routes de Better Auth, c'est lui
+  // qui attrape l'erreur Prisma (voir concurrentSignupError). Elle sert aux ecritures
+  // futures qui parleront a Prisma sans passer par lui.
   it('convertit une violation de la contrainte UNIQUE de Prisma en EMAIL_ALREADY_EXISTS, jamais en INTERNAL_ERROR', () => {
     const apiError = toApiError(uniqueViolationError)
 
@@ -104,5 +122,22 @@ describe('RM18, RM19 — panne, INTERNAL_ERROR distinct du metier', () => {
     const apiError = toApiError(emailAlreadyTakenError)
 
     expect(Object.keys(apiError).sort()).toEqual(['code', 'message'])
+  })
+})
+
+describe('RM13 — le statut ne distingue pas ce que le code confond', () => {
+  // Better Auth repond 400 sur un email mal forme et 401 sur un mot de passe faux. Les 2
+  // ressortent en INVALID_CREDENTIALS : le statut doit etre le meme, sinon il revele lequel
+  // des 2 champs est en cause.
+  it.each([400, 401, 422])('force le 401 sur INVALID_CREDENTIALS, quel que soit le statut d\'origine (%i)', (upstreamStatus) => {
+    const apiError = toApiError(wrongCredentialsError)
+
+    expect(statusFor(apiError, upstreamStatus)).toBe(401)
+  })
+
+  it('garde le statut d\'origine pour les codes dont le contrat n\'impose rien', () => {
+    const apiError = toApiError(emailAlreadyTakenError)
+
+    expect(statusFor(apiError, 422)).toBe(422)
   })
 })

@@ -4,8 +4,9 @@ import type { ZodType } from 'zod'
 import type { ApiError } from '@/types/apiContract.js'
 
 /**
- * Refuse la requete en 400 quand le corps ne passe pas le schema, et pose le resultat
- * normalise dans `res.locals.body` pour la suite de la chaine.
+ * Refuse la requete en 400 quand le corps ne passe pas le schema, et la laisse passer
+ * sinon. Il ne transmet rien : la valeur validee n'est pas transformee, donc le handler
+ * suivant lit `req.body`.
  */
 export const validateBody =
   <T>(schema: ZodType<T>) =>
@@ -21,6 +22,5 @@ export const validateBody =
       return
     }
 
-    res.locals.body = parsed.data
     next()
   }
