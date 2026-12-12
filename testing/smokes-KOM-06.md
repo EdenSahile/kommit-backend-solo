@@ -99,7 +99,7 @@ curl -i -b "$JAR" "$AUTH/get-session" -H "Origin: $ORIGIN"
 - Aucun en-tête d'erreur Better Auth du type « origine non autorisée » : si c'est le cas,
   l'origine du front manque dans `trustedOrigins`.
 
-- [x] RM8 vérifié — exécuté par Claude le 11/12/2026
+- [x] RM8 vérifié — exécuté par Claude le 12/12/2026, après les corrections de la revue
 
 ---
 
@@ -140,7 +140,7 @@ curl -i -b "$JAR" "$AUTH/get-session" -H "Origin: $ORIGIN"
 - Étape 2 : **200**, corps portant `user.email` = `"marc@x.com"`. Un corps `null` fait échouer
   la règle.
 
-- [x] RM12 vérifié — exécuté par Claude le 11/12/2026
+- [x] RM12 vérifié — exécuté par Claude le 12/12/2026, après les corrections de la revue
 
 ---
 
@@ -178,7 +178,7 @@ curl -i -b "$JAR" "$AUTH/get-session" -H "Origin: $ORIGIN"
 - Étape 2 : **200** avec un corps de session vide (`null`, forme `Session` du contrat).
   Si `user` revient encore, la session n'a pas été fermée.
 
-- [x] RM5 vérifié — exécuté par Claude le 11/12/2026
+- [x] RM5 vérifié — exécuté par Claude le 12/12/2026, après les corrections de la revue
 
 ---
 
@@ -237,7 +237,7 @@ curl -i -c "$JAR" -X POST "$AUTH/sign-up/email" \
   la forme réelle de l'erreur : c'est précisément le bug que ce smoke cherche.
 - Aucun `Set-Cookie` de session : un doublon refusé ne connecte personne.
 
-- [x] RM9 vérifié — exécuté par Claude le 11/12/2026
+- [x] RM9 vérifié — exécuté par Claude le 12/12/2026, après les corrections de la revue
 
 ---
 
@@ -296,7 +296,7 @@ curl -i -X POST "$AUTH/sign-up/email" \
   l'email ne passe pas le format : c'est une faute de saisie, pas un doublon. Un
   `EMAIL_ALREADY_EXISTS` ici voudrait dire qu'un trim subsiste quelque part.
 
-- [x] RM21 vérifié — scénario réécrit et réexécuté par Claude le 12/12/2026 (décision sur le trim)
+- [x] RM21 vérifié — scénario réécrit puis exécuté par Claude le 12/12/2026 (décision sur le trim)
 
 ---
 
@@ -353,7 +353,7 @@ curl -i -X POST "$AUTH/sign-in/email" \
 - Un `code` = `"INTERNAL_ERROR"` ou `"VALIDATION_ERROR"` signale un mapping de CT5 bâti sur
   une forme d'erreur Better Auth qui ne correspond pas à la réalité.
 
-- [x] RM13 vérifié — exécuté par Claude le 11/12/2026
+- [x] RM13 vérifié — exécuté par Claude le 12/12/2026, après les corrections de la revue
 
 ---
 
@@ -402,7 +402,7 @@ curl -i -b "$JAR" "$PROTECTED_URL" -H "Origin: $ORIGIN"
 - Étape 2 : **200**. Elle confirme que le 401 de l'étape 1 vient bien de l'absence de session,
   et non d'un middleware qui refuse tout le monde.
 
-- [x] RM2 vérifié — exécuté par Claude le 11/12/2026
+- [x] RM2 vérifié — exécuté par Claude le 12/12/2026, après les corrections de la revue
 
 ---
 
