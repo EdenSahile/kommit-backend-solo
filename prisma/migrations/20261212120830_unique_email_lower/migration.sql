@@ -1,0 +1,13 @@
+-- L'unicité de l'email doit être insensible à la casse (RM21). Postgres compare des octets,
+-- donc l'index sur "email" laisserait coexister 'MARC@x.com' et 'marc@x.com' : un signin,
+-- qui cherche en minuscules, n'en retrouverait qu'une et l'autre compte deviendrait
+-- inatteignable, sans qu'aucune erreur ne soit levée.
+--
+-- Better Auth met déjà l'email en minuscules avant d'écrire, mais c'est un détail de son
+-- implémentation (vérifié dans 1.7.30), pas une garantie de son contrat. Ici la contrainte
+-- descend dans la base : elle ne dépend plus de la version de la dépendance.
+--
+-- Cet index est écrit à la main parce que Prisma ne modélise pas les index sur expression
+-- dans son schéma. Il n'a donc aucun équivalent dans prisma/schema.prisma, et un
+-- `prisma migrate dev` ne le recréera pas tout seul s'il disparaît.
+CREATE UNIQUE INDEX "user_email_lower_key" ON "user" (lower("email"));

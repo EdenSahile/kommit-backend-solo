@@ -30,7 +30,8 @@ kommit-backend/
 │   ├── middlewares/      # le 404 et le gestionnaire d'erreurs
 │   ├── repositories/     # l'accès aux données
 │   ├── routes/           # déclaration des routes, aucun corps de handler
-│   └── services/         # la logique métier, sans Express
+│   ├── services/         # la logique métier, sans Express
+│   └── types/            # le contrat d'API, et la fusion de déclarations d'Express
 ├── package.json
 ├── pnpm-lock.yaml
 ├── pnpm-workspace.yaml   # autorise les scripts de build de Prisma et esbuild

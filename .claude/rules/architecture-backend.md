@@ -30,7 +30,7 @@ commitsRoutes.get('/', getCommits)
 
 **Interdit d'écrire le corps d'un handler dans `routes/`**, même pour une réponse d'une ligne. Un fichier de route se lit comme la liste des URL exposées, sans logique à sauter.
 
-**`controllers/`** — un fichier par groupe de routes, qui exporte les handlers. Un controller lit `req`, appelle un service, écrit dans `res`. Il ne contient pas de logique métier : dès qu'il y a une décision, un calcul ou un accès aux données, ça part dans `services/`. **La validation d'entrée ne se fait pas non plus dans le controller** : elle passe par le middleware `validateBody` monté sur la route, qui refuse en `400` (`ApiError`) avant le handler et pose les données validées dans `res.locals.body`. Les validateurs eux-mêmes (fonctions pures, testées) vivent dans la couche `services/`.
+**`controllers/`** — un fichier par groupe de routes, qui exporte les handlers. Un controller lit `req`, appelle un service, écrit dans `res`. Il ne contient pas de logique métier : dès qu'il y a une décision, un calcul ou un accès aux données, ça part dans `services/`. **La validation d'entrée ne se fait pas non plus dans le controller** : elle passe par le middleware `validateBody` monté sur la route, qui refuse en `400` (`ApiError`) avant le handler. Il ne transmet rien : le handler lit `req.body`, le schéma décide de l'acceptation sans transformer la valeur. Les validateurs eux-mêmes (fonctions pures, testées) vivent dans la couche `services/`.
 
 **`services/`** — la logique métier, en fonctions qui prennent et rendent des données. **Un service ne reçoit jamais `req` ni `res`** et n'importe jamais Express : il doit rester appelable depuis un test ou un script sans serveur HTTP.
 
