@@ -14,7 +14,7 @@ description: Écrit la logique métier backend jusqu'à faire passer au vert les
 ## Sortie
 
 - Le code backend qui fait passer le cahier des charges — service (logique pure), client de dépendance réel, controller mince, câblage du router — selon les conventions du repo.
-- **Avec tests unitaires** : les tests concernés au vert (`pnpm vitest run`), plus `typecheck` qui passe.
+- **Avec tests unitaires** : les tests concernés au vert (`pnpm test`), plus `typecheck` qui passe.
 - **Sans tests unitaires** : le serveur démarre (`pnpm dev`) et `typecheck` passe. **L'exécution des scénarios de smoke revient à l'utilisateur**, case à cocher par case — le skill ne les exécute pas à sa place.
 
 ---
@@ -74,7 +74,7 @@ Dans les deux cas : le cahier des charges dicte le périmètre. Ne pas deviner d
 
 ## Étape 4 : Vérifier
 
-**Avec tests unitaires** — les lancer après chaque changement significatif (`pnpm vitest run`).
+**Avec tests unitaires** : les lancer après chaque changement significatif (`pnpm test`).
 
 - Si un test échoue → corriger **l'implémentation**, pas le test.
 - Si un test semble faux → le **signaler à l'utilisateur**, ne pas le modifier sans validation.

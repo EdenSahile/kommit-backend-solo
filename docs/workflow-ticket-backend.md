@@ -131,7 +131,7 @@ prescrire, rien à anticiper.
 
 **Vérification, à chaque tranche :**
 
-- Tests verts (`pnpm vitest run`) — ou, pour du code sans tests unitaires (le branchement
+- Tests verts (`pnpm test`), ou, pour du code sans tests unitaires (le branchement
   d'une dépendance, un middleware) : serveur qui démarre et route montée qui répond.
 - `pnpm typecheck`.
 - `pnpm lint` — garanti par le **hook Stop** (`.claude/settings.json`) : à chaque fin de
