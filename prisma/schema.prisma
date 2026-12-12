@@ -23,6 +23,10 @@ model User {
   sessions      Session[]
   accounts      Account[]
 
+  // Un SECOND index d'unicite existe en base, sur lower(email), pour que la casse ne
+  // permette pas 2 comptes (RM21). Prisma ne modelise pas les index sur expression : il
+  // vit uniquement dans migrations/20261212120830_unique_email_lower, et rien ici ne le
+  // recreera s'il est supprime.
   @@unique([email])
   @@map("user")
 }

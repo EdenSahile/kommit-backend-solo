@@ -52,9 +52,7 @@ export const signupSchema = z.object({ name, email, password })
 // INVALID_CREDENTIALS via Better Auth, jamais en VALIDATION_ERROR : le second dirait au
 // visiteur que sa saisie a ete refusee avant meme d'etre comparee, et RM13 impose une
 // reponse identique quelle que soit la raison de l'echec.
-// looseObject laisse passer les champs que Better Auth accepte en plus (rememberMe,
-// callbackURL) : un object strict les supprimerait en silence.
-export const signinSchema = z.looseObject({
+export const signinSchema = z.object({
   email: z.string({ error: "L'email est requis." }),
   password: z.string({ error: 'Le mot de passe est requis.' }),
 })

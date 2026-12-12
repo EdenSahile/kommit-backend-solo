@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express'
 
-import { statusFor, toApiError } from '@/services/auth/authErrors/authErrors.js'
+import { statusFor, toApiError } from '@/services/errors/apiErrors/apiErrors.js'
 
 // Les APIError de Better Auth portent leur statut. Sans le relire, une erreur metier
 // reconnue par toApiError sortirait en 500 avec un code 4xx dans le corps, et le front,

@@ -1,5 +1,13 @@
 import type { ApiError } from '@/types/apiContract.js'
 
+// Ce module traduit N'IMPORTE QUELLE erreur du serveur vers la forme ApiError du contrat.
+// Il ne vit pas dans services/auth parce que son appelant, errorHandler, voit les erreurs de
+// toutes les features : il y tirerait sa table de correspondance d'un module nommé pour
+// l'auth, et le FORCED_STATUS de RM13 s'appliquerait à toute l'application depuis un dossier
+// qui ne le laisse pas voir. Les codes reconnus ci-dessous sont ceux de Better Auth parce
+// qu'il est la seule dépendance qui lève aujourd'hui ; ceux de F2 (LLM_QUOTA_EXCEEDED,
+// LLM_UNAVAILABLE, SUMMARY_MALFORMED), déjà déclarés au contrat, viendront ici.
+
 // Au signin, Better Auth valide le format de l'email AVANT de chercher en base et leve
 // INVALID_EMAIL. Le traiter a part revelerait que l'email n'existe pas : RM13 impose un
 // message generique qui ne dit jamais lequel des 2 champs est faux. Les 2 codes sortent

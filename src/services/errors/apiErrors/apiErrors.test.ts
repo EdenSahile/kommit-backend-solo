@@ -1,7 +1,7 @@
 import { APIError, BASE_ERROR_CODES } from 'better-auth'
 import { describe, expect, it } from 'vitest'
 
-import { statusFor, toApiError } from '@/services/auth/authErrors/authErrors.js'
+import { statusFor, toApiError } from '@/services/errors/apiErrors/apiErrors.js'
 
 // Les 2 erreurs ci-dessous sont construites EXACTEMENT comme Better Auth 1.7.30 les leve,
 // releve dans son dist : sign-up/email fait

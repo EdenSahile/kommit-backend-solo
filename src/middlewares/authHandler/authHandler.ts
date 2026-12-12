@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express'
 
 import { auth } from '@/config/auth.js'
-import { statusFor, toApiError } from '@/services/auth/authErrors/authErrors.js'
+import { statusFor, toApiError } from '@/services/errors/apiErrors/apiErrors.js'
 
 // Express exporte aussi des types Request et Response : on nomme explicitement ceux du
 // web, que Better Auth consomme et renvoie.
