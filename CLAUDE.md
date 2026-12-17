@@ -25,6 +25,7 @@ kommit-backend/
 ├── prisma/
 │   └── schema.prisma     # datasource et generator, aucun modèle pour l'instant
 ├── prisma7.config.ts     # chemin du schéma et URL de la base, lue dans .env
+├── render.yaml           # le serveur backend de DEV chez Render, déployé au merge sur dev
 ├── src/
 │   ├── index.ts          # démarrage du serveur : lit la config, écoute
 │   ├── app.ts            # assemblage de l'app Express

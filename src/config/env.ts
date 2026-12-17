@@ -24,3 +24,9 @@ export const BETTER_AUTH_SECRET = process.env.BETTER_AUTH_SECRET
 // L'URL publique du backend, celle que Better Auth utilise pour construire ses liens et
 // verifier l'origine des requetes.
 export const BETTER_AUTH_URL = process.env.BETTER_AUTH_URL ?? `http://localhost:${PORT}`
+
+// Les origines autorisees telles qu'ecrites dans la variable : une seule chaine, les
+// adresses separees par des virgules. Le decoupage et la valeur de repli sont dans
+// cors.ts ; ce fichier ne fait que la lecture, parce qu'il est le seul a charger dotenv
+// avant de toucher a process.env.
+export const RAW_ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS
