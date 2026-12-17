@@ -4,3 +4,10 @@ allowBuilds:
   '@prisma/engines': true
   esbuild: true
   prisma: true
+minimumReleaseAgeExclude:
+  - '@sentry/bundler-plugins@11.28.0'
+  - '@sentry/core@11.28.0'
+  - '@sentry/node@11.28.0'
+  - '@sentry/opentelemetry@11.28.0'
+  - '@sentry/server-runtime-injection@11.28.0'
+  - '@sentry/server-utils@11.28.0'
