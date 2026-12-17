@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: kommit-backend-eden-dev
+    runtime: node
+    # Sans cette ligne, Render prend l'offre payante et demande une carte.
+    plan: free
+    # La meme region que la base Neon (eu-central-1) : les requetes SQL ne traversent
+    # pas l'Atlantique a chaque appel.
+    region: frankfurt
+    branch: dev
+    autoDeploy: true
+    buildCommand: pnpm install --frozen-lockfile && pnpm build
+    startCommand: pnpm start
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: BETTER_AUTH_SECRET
+        sync: false
+      - key: BETTER_AUTH_URL
+        value: https://kommit-backend-eden-dev.onrender.com
+      - key: ALLOWED_ORIGINS
+        value: http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5176,https://kommit-frontend-eden-dev.vercel.app

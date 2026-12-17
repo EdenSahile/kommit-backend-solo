@@ -9,6 +9,13 @@ import {
   PASSWORD_MIN_LENGTH,
 } from '@/services/auth/authValidation/authValidation.js'
 
+// En ligne, le front et le back sont sur 2 domaines differents : le navigateur ne renvoie
+// alors le cookie de session que s'il porte SameSite=None, et un cookie SameSite=None sans
+// Secure est refuse. On se cale donc sur le meme critere que Better Auth, qui deduit Secure
+// du protocole de baseURL (verifie dans better-auth 1.7.30, dist/cookies/index.mjs ligne 23).
+// En local, baseURL est en http:// : garder 'lax', sinon les sessions locales sautent.
+const isHttps = BETTER_AUTH_URL.startsWith('https://')
+
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: 'postgresql' }),
   secret: BETTER_AUTH_SECRET,
@@ -25,5 +32,13 @@ export const auth = betterAuth({
     // Les memes bornes que le schema Zod, lues sur la meme constante (CT9).
     minPasswordLength: PASSWORD_MIN_LENGTH,
     maxPasswordLength: PASSWORD_MAX_LENGTH,
+  },
+  advanced: {
+    // Better Auth pose sameSite: 'lax' par defaut (dist/cookies/index.mjs ligne 35), et
+    // defaultCookieAttributes est etale apres ses valeurs par defaut (ligne 39), donc c'est
+    // bien lui qui tranche. Secure n'est pas repris ici : il est deja deduit de baseURL.
+    defaultCookieAttributes: {
+      sameSite: isHttps ? 'none' : 'lax',
+    },
   },
 })
