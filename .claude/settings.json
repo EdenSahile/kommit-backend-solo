@@ -30,6 +30,7 @@
         "hooks": [
           {
             "type": "command",
+            "_comment": "Le matcher ne voit que le nom de l'outil (Bash), jamais le contenu de la commande : ce \"if\" n'est donc pas applique, le hook demarre apres chaque commande Bash. Le filtrage sur gh pr create a lieu a l'etape 1 de fix-ci.sh, seul endroit ou la commande est lisible.",
             "if": "Bash(gh pr create*)",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/fix-ci.sh",
             "async": true
