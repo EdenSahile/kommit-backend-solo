@@ -115,7 +115,16 @@ Relevé dans `better-auth@1.7.30`, `dist/cookies/index.mjs` : `sameSite` vaut `"
 
 `src/config/auth.ts` pose donc `sameSite` à `'none'` seulement quand `BETTER_AUTH_URL` est en `https://`. En dur, `'none'` casserait le développement local, où `baseURL` est en `http://`.
 
+## Le mode SSL de la connexion Postgres
+
+Les URL de base se terminent par `?sslmode=verify-full`, et pas `?sslmode=require`.
+
+`pg` traite aujourd'hui `require` comme un alias de `verify-full`, mais il annonce qu'il abandonnera cette équivalence en v9 pour revenir à la sémantique de libpq, moins stricte. Un `require` laissé en place changerait donc de sens tout seul à la prochaine montée de version majeure, sans qu'une ligne du projet n'ait bougé.
+
+`verify-full` vérifie le certificat du serveur et son nom d'hôte. Les certificats de Neon sont signés par une autorité publique, donc il n'y a rien à installer.
+
+La valeur vit dans `DATABASE_URL`, donc dans les variables de Render pour le serveur en ligne, et dans le fichier de variables local pour le poste. Aucun fichier du dépôt ne la porte.
+
 ## Points ouverts
 
 - **Better Auth ne résout pas l'IP du client** derrière le proxy de Render. Son rate limiting retombe sur un compteur unique partagé par tous les visiteurs. À régler via `advanced.ipAddress`, après avoir vérifié quel en-tête Render garantit.
-- **`sslmode=require` deviendra moins strict** dans `pg` v9. Aujourd'hui il est traité comme `verify-full` ; l'écrire explicitement fige le comportement actuel.
