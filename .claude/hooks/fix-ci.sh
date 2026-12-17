@@ -18,16 +18,28 @@ exec >> "$LOG" 2>&1
 [ -n "$IS_FIX_CI_SESSION" ] && exit 0
 
 # 1. Identifier la PR que Claude vient d'ouvrir
-read -r cmd url cwd < <(python3 -I -c '
+read -r cmd url repo cwd < <(python3 -I -c '
 import json,sys,re
 d=json.load(sys.stdin)
 cmd=(d.get("tool_input") or {}).get("command","")
 r=d.get("tool_response");s=r.get("stdout","") if isinstance(r,dict) else str(r)
-m=re.search(r"https://github\.com/\S+/pull/\d+",s)
-print("yes" if "gh pr create" in cmd else "no", m.group(0) if m else "-", d.get("cwd","-"))')
+m=re.search(r"https://github\.com/([^/\s]+/[^/\s]+)/pull/\d+",s)
+print("yes" if "gh pr create" in cmd else "no", m.group(0) if m else "-", m.group(1) if m else "-", d.get("cwd","-"))')
 echo "$(date '+%H:%M:%S') hook déclenché : cmd=$cmd url=$url"
 [ "$cmd" = yes ] && [ "$url" != - ] || exit 0
 n=${url##*/}; cd "$cwd" || exit 1
+# Le repo se lit dans l'URL de la PR, jamais dans le dossier courant : une PR ouverte
+# depuis une session ouverte ailleurs se cherchait sinon dans le mauvais repo, et
+# `gh pr checks` en erreur passait pour une CI rouge.
+local_repo=$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null)
+if [ "$local_repo" != "$repo" ]; then
+  echo "$(date '+%H:%M:%S') PR $repo#$n ouverte depuis $local_repo : la correction se fait dans le repo de la PR, rien lancé ici"
+  exit 0
+fi
+if ! gh pr view "$n" --repo "$repo" --json number > /dev/null 2>&1; then
+  echo "$(date '+%H:%M:%S') PR $repo#$n introuvable, rien lancé"
+  exit 0
+fi
 # Le hook est lancé par le process `claude` de la session initiale : on remonte ses process
 # parents jusqu'à celui qui a une socket dans /tmp/cc-socks/ (son adresse pour les messages).
 pid=$$; sock=""
@@ -41,11 +53,11 @@ echo "$(date '+%H:%M:%S') session initiale : ${sock:-introuvable}"
 # Cette attente dure 1 à 2 minutes. Elle ne bloque pas la session Claude, parce que
 # le hook tourne en arrière-plan (`"async": true` dans settings.json).
 # Attend que le check de GitHub Actions existe : d autres checks (ex. Vercel) peuvent être déjà verts avant.
-for i in $(seq 1 30); do gh pr checks "$n" 2>&1 | grep -q "/actions/runs/" && break; sleep 5; done
-if gh pr checks "$n" --watch --interval 10 > /dev/null 2>&1; then echo "$(date '+%H:%M:%S') PR #$n verte, rien à faire"; exit 0; fi
+for i in $(seq 1 30); do gh pr checks "$n" --repo "$repo" 2>&1 | grep -q "/actions/runs/" && break; sleep 5; done
+if gh pr checks "$n" --repo "$repo" --watch --interval 10 > /dev/null 2>&1; then echo "$(date '+%H:%M:%S') PR $repo#$n verte, rien à faire"; exit 0; fi
 
 # 3. Lancer la correction
-echo "$(date '+%H:%M:%S') PR #$n rouge, ouverture de la fenêtre du goal"
+echo "$(date '+%H:%M:%S') PR $repo#$n rouge, ouverture de la fenêtre du goal"
 launcher=$(mktemp -t kom13-goal).sh
 cat > "$launcher" <<LAUNCH
 cd "$cwd"
