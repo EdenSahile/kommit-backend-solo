@@ -1,0 +1,118 @@
+# Déploiement — les pièges rencontrés
+
+Ce que le backend fait en ligne, et ce qui l'a cassé. À compléter au prochain incident.
+
+## Où tourne le backend de DEV
+
+| | |
+|---|---|
+| Hébergeur | Render, offre `free` |
+| Service | `kommit-backend-eden-dev` |
+| URL | `https://kommit-backend-eden-dev.onrender.com` |
+| Région | `frankfurt`, la même que la base Neon (`eu-central-1`) |
+| Déclencheur | tout merge sur `dev` |
+| Configuration | `render.yaml`, lu par le Blueprint Render |
+| Base | branche Neon `dev-en-ligne`, distincte de `dev-local` |
+
+## Ce que l'offre gratuite interdit
+
+**`preDeployCommand` exige une offre payante.** La doc Render est explicite : « The pre-deploy command is available for paid web services, private services, and background workers. » C'est pourtant l'endroit prévu pour les migrations. Elles sont donc dans le `startCommand`, avec la limite décrite plus bas.
+
+**L'instance s'endort.** Après une période sans trafic, elle est arrêtée et redémarre à la requête suivante, ce qui prend plusieurs dizaines de secondes. Un premier appel lent n'est donc pas un symptôme de panne.
+
+---
+
+## Piège 1 : un `postinstall` ne part pas toujours
+
+**Le symptôme.** Le 2e déploiement échoue au build, alors que le 1er avait réussi :
+
+```
+$ tsc && tsc-alias
+src/repositories/prismaClient.ts(4,30): error TS2307:
+Cannot find module '@/generated/prisma/client.js'
+```
+
+**La cause.** `src/generated/prisma` est gitignoré, donc absent du clone. Seul `postinstall: prisma generate` le fabriquait. Render ayant restauré un cache de `node_modules`, `pnpm install --frozen-lockfile` n'a eu aucun travail à faire (« Already up to date », 590 ms), et **quand pnpm ne fait rien, il ne lance pas le `postinstall`**.
+
+Le 1er déploiement avait réussi parce que le cache était vide. Le bug n'existe qu'à partir du 2e.
+
+**Le correctif.** `build` fait la génération lui-même :
+
+```
+"build": "prisma generate && tsc && tsc-alias"
+```
+
+**La règle à en tirer.** Ce qui est indispensable à la compilation vit dans le script de compilation, jamais dans un script d'installation. Dès qu'un cache entre en jeu, un `postinstall` devient optionnel.
+
+## Piège 2 : rien n'appliquait les migrations en ligne
+
+**Le symptôme.** `POST /api/auth/sign-up/email` répond 500, alors que `/health` et `/db-health` sont verts. Dans les logs :
+
+```
+PrismaClientKnownRequestError: The table `public.user` does not exist
+code: 'P2021'
+```
+
+**La cause.** Les tables avaient été créées en local par `prisma migrate dev`, donc sur la branche Neon `dev-local`. Rien n'appliquait les migrations à `dev-en-ligne`.
+
+**Le correctif.** Les migrations partent au démarrage :
+
+```yaml
+startCommand: pnpm prisma migrate deploy && pnpm start
+```
+
+`migrate deploy` est idempotent : il sort immédiatement quand il n'y a rien à appliquer, ce qui compte sur une instance qui redémarre souvent. Le `&&` empêche le serveur de démarrer si une migration échoue, donc l'échec se lit dans les logs au lieu d'arriver en 500 à la première requête qui touche une table.
+
+**Sa limite, assumée.** Avec plusieurs instances, la migration partirait au démarrage de chacune. Prisma pose un verrou, donc rien n'est corrompu, mais c'est un mauvais patron au-delà d'une instance. À déplacer vers `preDeployCommand` le jour où le service monte en charge, ou en PROD.
+
+**Pour appliquer les migrations à la main**, depuis un poste, sans toucher au fichier de variables local :
+
+```
+DATABASE_URL="<url de la branche visée>" pnpm prisma migrate deploy
+```
+
+Le préfixe ne vaut que pour cette commande, et `dotenv` ne remplace pas une variable déjà présente dans l'environnement : c'est bien l'URL passée qui gagne.
+
+---
+
+## Pourquoi ni la CI ni le health check n'ont rien vu
+
+**La CI ne pouvait pas voir le piège 1.** `actions/setup-node` avec `cache: pnpm` met en cache le *store* pnpm, pas `node_modules`. L'installation reconstruit donc toujours `node_modules`, le `postinstall` part toujours, et le cas ne se produit jamais. Le vert était sincère, et insuffisant.
+
+**`/db-health` ne pouvait pas voir le piège 2.** Son repository exécute `SELECT 1`, qui réussit sur une base sans aucune table. Il teste la connexion, pas le schéma.
+
+**Ce qu'il faut en retenir.** Le 1er déploiement d'un service ne prouve presque rien : il tourne sur un cache vide et une base que personne n'a encore sollicitée, conditions qui ne se reproduiront plus. Le vrai test d'une CD est le 2e déploiement.
+
+## Vérifier un déploiement
+
+Dans cet ordre, parce que chaque étape suppose la précédente :
+
+```
+curl https://kommit-backend-eden-dev.onrender.com/health
+curl https://kommit-backend-eden-dev.onrender.com/db-health
+```
+
+Puis le parcours d'authentification complet, le seul qui touche réellement une table :
+
+```
+curl -i -X POST .../api/auth/sign-in/email \
+  -H 'Content-Type: application/json' \
+  -H 'Origin: https://kommit-frontend-eden-dev.vercel.app' \
+  --data '{"email":"...","password":"..."}'
+```
+
+La réponse doit porter un `set-cookie` avec `HttpOnly; Secure; SameSite=None`, et le `GET /me` fait ensuite avec ce cookie doit répondre 200.
+
+## Le cookie de session en cross-domaine
+
+Le front et le back sont sur 2 domaines différents, donc le navigateur n'envoie le cookie de session que s'il porte `SameSite=None`, et un cookie `SameSite=None` sans `Secure` est refusé.
+
+Relevé dans `better-auth@1.7.30`, `dist/cookies/index.mjs` : `sameSite` vaut `"lax"` par défaut (ligne 35), `secure` est déduit du protocole de `baseURL` (ligne 23), et `defaultCookieAttributes` est étalé après les valeurs par défaut (ligne 39), donc c'est bien lui qui tranche.
+
+`src/config/auth.ts` pose donc `sameSite` à `'none'` seulement quand `BETTER_AUTH_URL` est en `https://`. En dur, `'none'` casserait le développement local, où `baseURL` est en `http://`.
+
+## Points ouverts
+
+- **`/db-health` passe sur une base vide.** Lui faire lire la table des migrations répondrait à la vraie question : la base a-t-elle le schéma que ce code attend ?
+- **Better Auth ne résout pas l'IP du client** derrière le proxy de Render. Son rate limiting retombe sur un compteur unique partagé par tous les visiteurs. À régler via `advanced.ipAddress`, après avoir vérifié quel en-tête Render garantit.
+- **`sslmode=require` deviendra moins strict** dans `pg` v9. Aujourd'hui il est traité comme `verify-full` ; l'écrire explicitement fige le comportement actuel.

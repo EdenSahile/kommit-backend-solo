@@ -17,13 +17,18 @@ kommit-backend/
 │       └── ci.yml        # la CI : lint, build, tests à chaque PR vers dev
 ├── .claude/
 │   ├── rules/            # les conventions du repo, lues à chaque session
-│   └── skills/           # les skills propres au backend (vide pour l'instant)
+│   └── skills/           # les skills propres au backend (setup-ci, setup-cd)
 ├── .vscode/
 │   └── settings.json
 ├── docs/
-│   └── TECH.md           # la stack technique et les versions
+│   ├── TECH.md                   # la stack technique et les versions
+│   ├── deploiement.md            # le déploiement en ligne, et les pièges rencontrés
+│   ├── testing-strategy.md       # les niveaux de test et ce qu'on attend de chacun
+│   └── workflow-ticket-backend.md # le parcours d'un ticket, du board à la PR
+├── testing/              # les inventaires de test et les scénarios de smoke par ticket
 ├── prisma/
-│   └── schema.prisma     # datasource et generator, aucun modèle pour l'instant
+│   ├── schema.prisma     # les modèles d'authentification : User, Session, Account
+│   └── migrations/       # l'historique des migrations, appliqué par migrate deploy
 ├── prisma7.config.ts     # chemin du schéma et URL de la base, lue dans .env
 ├── render.yaml           # le serveur backend de DEV chez Render, déployé au merge sur dev
 ├── src/
@@ -32,7 +37,7 @@ kommit-backend/
 │   ├── config/           # variables d'environnement, identité du service, origines CORS
 │   ├── controllers/      # les handlers : lire la requête, appeler un service, répondre
 │   ├── generated/        # client Prisma, régénéré, non versionné
-│   ├── middlewares/      # le 404 et le gestionnaire d'erreurs
+│   ├── middlewares/      # 404, erreurs, session requise, validation d'entrée
 │   ├── repositories/     # l'accès aux données
 │   ├── routes/           # déclaration des routes, aucun corps de handler
 │   ├── services/         # la logique métier, sans Express
