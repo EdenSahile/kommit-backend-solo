@@ -10,7 +10,13 @@ services:
     branch: dev
     autoDeploy: true
     buildCommand: pnpm install --frozen-lockfile && pnpm build
-    startCommand: pnpm start
+    # Les migrations partent au demarrage, pas dans un preDeployCommand : celui-ci exige
+    # une offre payante (doc Render, page deploys). migrate deploy est idempotent, donc
+    # il ne coute rien quand il n'y a rien a appliquer, et le && empeche le serveur de
+    # demarrer si une migration echoue : la panne est bruyante au lieu d'arriver en 500
+    # a la premiere requete qui touche une table. A deplacer vers preDeployCommand des
+    # qu'il y aura plus d'une instance, ou en PROD.
+    startCommand: pnpm prisma migrate deploy && pnpm start
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
