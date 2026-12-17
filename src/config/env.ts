@@ -30,3 +30,10 @@ export const BETTER_AUTH_URL = process.env.BETTER_AUTH_URL ?? `http://localhost:
 // cors.ts ; ce fichier ne fait que la lecture, parce qu'il est le seul a charger dotenv
 // avant de toucher a process.env.
 export const RAW_ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS
+
+// Le DSN du projet Sentry, l'adresse vers laquelle les erreurs sont envoyees. Facultative :
+// sans elle, Sentry.init s'execute sans rien transmettre. Lue par src/instrument.ts.
+export const SENTRY_DSN = process.env.SENTRY_DSN
+
+// Le nom sous lequel Sentry range les erreurs recues (dev, prod). Facultative.
+export const SENTRY_ENVIRONMENT = process.env.SENTRY_ENVIRONMENT

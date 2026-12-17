@@ -25,5 +25,11 @@ services:
         sync: false
       - key: BETTER_AUTH_URL
         value: https://kommit-backend-eden-dev.onrender.com
+      # Deja renseignee a la main dans le tableau de bord Render. sync: false la declare
+      # sans l'ecrire ici : un DSN est un secret, il ne va pas dans un fichier commite.
+      - key: SENTRY_DSN
+        sync: false
+      - key: SENTRY_ENVIRONMENT
+        value: dev
       - key: ALLOWED_ORIGINS
         value: http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5176,https://kommit-frontend-eden-dev.vercel.app
