@@ -79,7 +79,11 @@ Le préfixe ne vaut que pour cette commande, et `dotenv` ne remplace pas une var
 
 **La CI ne pouvait pas voir le piège 1.** `actions/setup-node` avec `cache: pnpm` met en cache le *store* pnpm, pas `node_modules`. L'installation reconstruit donc toujours `node_modules`, le `postinstall` part toujours, et le cas ne se produit jamais. Le vert était sincère, et insuffisant.
 
-**`/db-health` ne pouvait pas voir le piège 2.** Son repository exécute `SELECT 1`, qui réussit sur une base sans aucune table. Il teste la connexion, pas le schéma.
+**`/db-health` ne pouvait pas voir le piège 2.** Son repository exécutait `SELECT 1`, qui réussit sur une base sans aucune table : il testait la connexion, pas le schéma. Il lit désormais la dernière migration appliquée dans `_prisma_migrations`, une table qui n'existe que si une migration y a tourné. Une base vierge fait donc tomber la requête et sort en 503, et la réponse dit quelle version du schéma est en ligne :
+
+```json
+{ "status": "ok", "latencyMs": 14, "lastMigration": "20261212120830_unique_email_lower" }
+```
 
 **Ce qu'il faut en retenir.** Le 1er déploiement d'un service ne prouve presque rien : il tourne sur un cache vide et une base que personne n'a encore sollicitée, conditions qui ne se reproduiront plus. Le vrai test d'une CD est le 2e déploiement.
 
@@ -113,6 +117,5 @@ Relevé dans `better-auth@1.7.30`, `dist/cookies/index.mjs` : `sameSite` vaut `"
 
 ## Points ouverts
 
-- **`/db-health` passe sur une base vide.** Lui faire lire la table des migrations répondrait à la vraie question : la base a-t-elle le schéma que ce code attend ?
 - **Better Auth ne résout pas l'IP du client** derrière le proxy de Render. Son rate limiting retombe sur un compteur unique partagé par tous les visiteurs. À régler via `advanced.ipAddress`, après avoir vérifié quel en-tête Render garantit.
 - **`sslmode=require` deviendra moins strict** dans `pg` v9. Aujourd'hui il est traité comme `verify-full` ; l'écrire explicitement fige le comportement actuel.
