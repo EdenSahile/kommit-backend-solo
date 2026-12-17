@@ -1,0 +1,31 @@
+name: CI kommit-backend-solo
+
+on:
+  pull_request:
+    branches: [dev]
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Installe la version de pnpm inscrite dans packageManager, avant actions/setup-node,
+      # qui a besoin de pnpm pour savoir ou se trouve le store a mettre en cache.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      # --frozen-lockfile : echoue si pnpm-lock.yaml ne correspond pas au package.json,
+      # au lieu de re-resoudre les versions en silence (RM3).
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm lint
+
+      - run: pnpm build
+
+      - run: pnpm test
