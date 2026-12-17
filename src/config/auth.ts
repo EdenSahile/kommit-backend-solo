@@ -40,5 +40,18 @@ export const auth = betterAuth({
     defaultCookieAttributes: {
       sameSite: isHttps ? 'none' : 'lax',
     },
+    // Sans ce reglage, le rate limiting compte tous les visiteurs dans un seul seau :
+    // Better Auth lit x-forwarded-for par defaut, mais refuse un en-tete a plusieurs
+    // valeurs faute de trustedProxies (@better-auth/core 1.7.30, dist/utils/ip.mjs :
+    // "Otherwise only a single-value header is trusted"). Chez Render, il en contient
+    // toujours 3, et la premiere est celle que le client a ecrite.
+    //
+    // cf-connecting-ip porte une seule valeur, et il a ete mesure non falsifiable sur
+    // le service deployé : une requete qui le porte recoit un 403 de Cloudflare et
+    // n'atteint jamais le serveur. Si Render cessait de passer par Cloudflare, l'en-tete
+    // disparaitrait et on retomberait sur le seau partage, jamais sur une IP usurpee.
+    ipAddress: {
+      ipAddressHeaders: ['cf-connecting-ip'],
+    },
   },
 })

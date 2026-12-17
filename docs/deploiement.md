@@ -125,6 +125,29 @@ Les URL de base se terminent par `?sslmode=verify-full`, et pas `?sslmode=requir
 
 La valeur vit dans `DATABASE_URL`, donc dans les variables de Render pour le serveur en ligne, et dans le fichier de variables local pour le poste. Aucun fichier du dépôt ne la porte.
 
-## Points ouverts
+## L'adresse IP du client derrière le proxy
 
-- **Better Auth ne résout pas l'IP du client** derrière le proxy de Render. Son rate limiting retombe sur un compteur unique partagé par tous les visiteurs. À régler via `advanced.ipAddress`, après avoir vérifié quel en-tête Render garantit.
+Le rate limiting de Better Auth comptait tous les visiteurs dans un seul compteur : il ne parvenait pas à résoudre l'adresse du client, et repliait sur un seau partagé par chemin.
+
+Ce n'était pas un défaut de la librairie. Elle lit `x-forwarded-for` par défaut, mais refuse un en-tête à plusieurs valeurs tant que `trustedProxies` n'est pas renseigné. Son commentaire le dit (`@better-auth/core@1.7.30`, `dist/utils/ip.mjs`) : « The leftmost token is spoofable, so with `trustedProxies` the chain is stripped from the right to the first untrusted hop. Otherwise only a single-value header is trusted. »
+
+Render ne documente pas les en-têtes posés par son proxy. Ils ont donc été mesurés sur le service déployé, en envoyant des valeurs falsifiées depuis l'extérieur :
+
+| En-tête | Falsifiable | Ce qui a été observé |
+|---|---|---|
+| `x-forwarded-for` | **oui** | 3 entrées chez Render. Une valeur envoyée par le client arrive en tête de liste, donc avant l'adresse réelle. |
+| `cf-connecting-ip` | non | Une requête qui le porte reçoit un 403 de Cloudflare et n'atteint jamais le serveur. |
+| `true-client-ip` | non | Envoyé falsifié, il arrive réécrit avec l'adresse réelle. |
+| `x-real-ip` | — | Jamais posé. |
+
+D'où le réglage retenu dans `src/config/auth.ts` :
+
+```ts
+ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] }
+```
+
+Un en-tête à valeur unique suffit à Better Auth, donc aucune liste de proxies n'est à maintenir, là où `trustedProxies` demanderait de suivre les plages de Cloudflare et le réseau interne de Render, dont aucune n'est publiée de façon stable.
+
+**Si Render cessait de passer par Cloudflare**, l'en-tête disparaîtrait et Better Auth reviendrait au seau partagé, avec son avertissement dans les logs. La dégradation est sûre : on perd la finesse du comptage, jamais la protection, et jamais au profit d'une adresse usurpée.
+
+La règle générale : on ne fait pas confiance à un en-tête parce que son nom inspire confiance, mais parce qu'on a vérifié qu'un client ne peut pas l'écrire. `x-forwarded-for` est le contre-exemple parfait.
