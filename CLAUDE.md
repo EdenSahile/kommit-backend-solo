@@ -11,6 +11,10 @@ kommit-backend/
 ├── CLAUDE.md             # ce fichier
 ├── .gitignore
 ├── .env.example          # les variables attendues, à copier en .env
+├── .nvmrc                # la version de Node figée, lue par la CI et par nvm
+├── .github/
+│   └── workflows/
+│       └── ci.yml        # la CI : lint, build, tests à chaque PR vers dev
 ├── .claude/
 │   ├── rules/            # les conventions du repo, lues à chaque session
 │   └── skills/           # les skills propres au backend (vide pour l'instant)
