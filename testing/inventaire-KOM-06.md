@@ -1,6 +1,6 @@
 # Inventaire des tests - KOM-06 Authentification · backend
 
-**Ticket** : https://app.notion.com/p/Authentification-backend-bcce39355d3082a89a7a01e99c18c76a?v=dcbe39355d3083fe8f2108b05facdf78&source=copy_link
+**Ticket** : KOM-06
 
 Le découpage en sections reprend les 4 paquets de règles du ticket, dans son ordre.
 Les références `CT1` à `CT9` renvoient aux points de la section « Contraintes techniques » du ticket.

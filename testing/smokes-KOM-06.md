@@ -1,6 +1,6 @@
 # Smokes manuels - KOM-06 Authentification · backend
 
-**Ticket** : https://app.notion.com/p/Authentification-backend-bcce39355d3082a89a7a01e99c18c76a?v=dcbe39355d3083fe8f2108b05facdf78&source=copy_link
+**Ticket** : KOM-06
 **Inventaire** : [`testing/inventaire-KOM-06.md`](./inventaire-KOM-06.md)
 
 > ⚠️ **Ces scénarios s'écrivent avant l'implémentation, mais s'exécutent après.**
